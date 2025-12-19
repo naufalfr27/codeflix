@@ -1,0 +1,49 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Plan;
+use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Support\Facades\Auth;
+
+class SubscribeController extends Controller implements HasMiddleware
+{
+    public static function middleware(): array
+    {
+        return [
+            'auth',
+        ];
+    }
+    public function showPlans()
+    {
+        $plans = Plan::all();
+        return view("subscribe.plans", compact("plans"));
+    }
+
+    public function checkoutPlan(Plan $plan)
+    {
+        $user = Auth::user();
+        return view("subscribe.checkout", compact("plan","user")); // membawa data plan dari model plan
+    }
+
+    public function processCheckout(Request $request)
+    {
+        $user = Auth::user(); // cek user
+        $plan = Plan::findOrFail($request->plan_id); // mengambil salah satu data plan yg dipilih user, untuk mendapatkan plan id dan durasi nya
+
+        $user->memberships()->create([
+            'plan_id' => $plan->id,
+            'active' => true,
+            'start_date' => now(),
+            'end_date' => now()->addDays($plan->duration),
+        ]);
+
+        return redirect()->route('subscribe.success');
+    }
+
+    public function showSuccess()
+    {
+        return view('subscribe.success');
+    }
+}
